@@ -1,11 +1,7 @@
 package com.narxoz.rpg.combatant;
 
-/**
- * Represents a player-controlled hero participating in the tower climb.
- *
- * Students: you may extend this class as needed for your implementation.
- * You will need to add a HeroState field and related methods.
- */
+import com.narxoz.rpg.state.*;
+
 public class Hero {
 
     private final String name;
@@ -14,36 +10,56 @@ public class Hero {
     private final int attackPower;
     private final int defense;
 
+    private HeroState state;
+
     public Hero(String name, int hp, int attackPower, int defense) {
         this.name = name;
         this.hp = hp;
         this.maxHp = hp;
         this.attackPower = attackPower;
         this.defense = defense;
+        this.state = new NormalState();
     }
 
-    public String getName()        { return name; }
-    public int getHp()             { return hp; }
-    public int getMaxHp()          { return maxHp; }
-    public int getAttackPower()    { return attackPower; }
-    public int getDefense()        { return defense; }
-    public boolean isAlive()       { return hp > 0; }
+    public void setState(HeroState newState) {
+        this.state = newState;
+        System.out.println(name + " is now " + newState.getName());
+    }
 
-    /**
-     * Reduces this hero's HP by the given amount, clamped to zero.
-     *
-     * @param amount the damage to apply; must be non-negative
-     */
+    public void startTurn() {
+        state.onTurnStart(this);
+    }
+
+    public void endTurn() {
+        state.onTurnEnd(this);
+    }
+
+    public boolean canAct() {
+        return state.canAct();
+    }
+
+    public int dealDamage() {
+        return state.modifyOutgoingDamage(attackPower);
+    }
+
     public void takeDamage(int amount) {
-        hp = Math.max(0, hp - amount);
+        int damage = Math.max(1, amount - defense);
+        damage = state.modifyIncomingDamage(damage);
+        hp = Math.max(0, hp - damage);
+
+        System.out.println(name + " takes " + damage + " damage. HP: " + hp);
+
+        if (hp < maxHp / 3 && !(state instanceof BerserkState)) {
+            setState(new BerserkState());
+        }
     }
 
-    /**
-     * Restores this hero's HP by the given amount, clamped to maxHp.
-     *
-     * @param amount the HP to restore; must be non-negative
-     */
     public void heal(int amount) {
         hp = Math.min(maxHp, hp + amount);
     }
+
+    public boolean isAlive() { return hp > 0; }
+    public String getName() { return name; }
+    public int getHp() { return hp; }
+    public int getMaxHp() { return maxHp; }
 }
